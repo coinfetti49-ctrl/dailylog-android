@@ -1,5 +1,13 @@
 {
-  "appId": "com.coinfetti.dailylog",
+  "appId": "com.dailylog.ai",
   "appName": "DailyLog AI",
-  "webDir": "www"
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#1F5E4B",
+      "sound": "default"
+    }
+  }
 }
