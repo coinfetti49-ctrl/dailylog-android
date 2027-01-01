@@ -38,7 +38,12 @@ jobs:
           else
             npm install
           fi
-          npm install --no-save @capacitor/local-notifications
+          CAP_MAJOR=$(node -p "require('./node_modules/@capacitor/core/package.json').version.split('.')[0]" 2>/dev/null || echo "")
+          if [ -n "$CAP_MAJOR" ]; then
+            npm install --no-save "@capacitor/local-notifications@^${CAP_MAJOR}.0.0"
+          else
+            npm install --no-save @capacitor/local-notifications
+          fi
 
       - name: Add Android platform
         run: |
