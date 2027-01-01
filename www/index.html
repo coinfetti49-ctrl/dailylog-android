@@ -10,7 +10,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     tailwind.config = {
       theme: {
@@ -47,6 +46,11 @@
       background-color: #FAF8F5;
       color: #1F2421;
       -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+      pointer-events: auto;
     }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -98,14 +102,14 @@
           <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
         </button>
 
-        <button onclick="openSettingsModal()" class="p-2 rounded-xl border border-stoneedge bg-surface text-ink-muted hover:text-ink hover:bg-paper transition" title="Settings & Gemini Key">
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl border border-stoneedge bg-surface text-ink-muted hover:text-ink hover:bg-paper transition" title="Settings">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace (Mobile App Frame on Desktop) -->
+  <!-- Main Workspace -->
   <div class="flex-1 w-full max-w-[1320px] mx-auto flex flex-col lg:flex-row lg:gap-6 lg:px-6 lg:py-6 pb-24 lg:pb-8">
 
     <!-- Primary Content Column -->
@@ -131,7 +135,7 @@
         </div>
       </section>
 
-      <!-- Desktop Secondary Tab Bar (Mobile uses Bottom Nav) -->
+      <!-- Desktop Secondary Tab Bar -->
       <div class="hidden lg:flex items-center justify-between gap-3 bg-surface border border-stoneedge rounded-2xl p-1.5">
         <div class="flex items-center gap-1">
           <button data-tab="brief" onclick="switchTab('brief')" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-medium text-ink-muted hover:text-ink transition flex items-center gap-2">
@@ -139,6 +143,9 @@
           </button>
           <button data-tab="sheet" onclick="switchTab('sheet')" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-medium bg-forest-soft text-forest-text transition flex items-center gap-2">
             <i data-lucide="list-checks" class="w-4 h-4"></i> Daily Log
+          </button>
+          <button data-tab="todos" onclick="switchTab('todos')" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-medium text-ink-muted hover:text-ink transition flex items-center gap-2">
+            <i data-lucide="check-square" class="w-4 h-4"></i> To-Do
           </button>
           <button data-tab="calendar" onclick="switchTab('calendar')" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-medium text-ink-muted hover:text-ink transition flex items-center gap-2">
             <i data-lucide="calendar" class="w-4 h-4"></i> Calendar
@@ -159,7 +166,7 @@
       <section id="view-brief" class="hidden space-y-4">
         <div class="bg-surface rounded-2xl border border-stoneedge p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-forest">Thursday, Dec 31, 2026</p>
+            <p id="briefDateLabel" class="text-[11px] font-semibold uppercase tracking-wider text-forest">Today's Brief</p>
             <h2 class="text-lg font-semibold text-ink mt-0.5">Morning Brief &amp; Rollover</h2>
             <p class="text-xs text-ink-muted mt-0.5">Resume unfinished work, review today's meetings, and clear overdue follow-ups.</p>
           </div>
@@ -200,9 +207,8 @@
         </div>
       </section>
 
-      <!-- TAB 2: DAILY LOG (Mobile Cards + Desktop Table Toggle) -->
+      <!-- TAB 2: DAILY LOG -->
       <section id="view-sheet" class="space-y-3">
-        <!-- Filter & Layout Bar -->
         <div class="bg-surface rounded-2xl border border-stoneedge p-3 flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[160px]">
             <i data-lucide="search" class="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -227,10 +233,8 @@
           </button>
         </div>
 
-        <!-- Mobile-First Card View -->
         <div id="sheetCardsContainer" class="space-y-3"></div>
 
-        <!-- Desktop Spreadsheet Table View (optional toggle) -->
         <div id="sheetTableContainer" class="hidden bg-surface rounded-2xl border border-stoneedge overflow-hidden">
           <div class="overflow-x-auto custom-scrollbar">
             <table class="w-full border-collapse text-left min-w-[1320px]">
@@ -256,6 +260,18 @@
         </div>
       </section>
 
+      <!-- TAB 2.5: TO-DO LIST -->
+      <section id="view-todos" class="hidden space-y-3">
+        <form onsubmit="addManualTodo(event)" class="bg-surface rounded-2xl border border-stoneedge p-3.5 flex flex-col sm:flex-row gap-2">
+          <input id="todoTitleInput" type="text" required placeholder="Add a to-do manually (AI can also add or tick items off)..." class="flex-1 px-3 py-2 text-xs sm:text-sm bg-paper border border-stoneedge rounded-xl focus:outline-none focus:border-forest" />
+          <input id="todoDueInput" type="date" class="px-3 py-2 text-xs sm:text-sm bg-paper border border-stoneedge rounded-xl focus:outline-none focus:border-forest" />
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover transition shrink-0">
+            Add Task
+          </button>
+        </form>
+        <div id="todosList" class="space-y-2"></div>
+      </section>
+
       <!-- TAB 3: CALENDAR -->
       <section id="view-calendar" class="hidden space-y-3">
         <div id="conflictNotice" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs text-rose-800 flex items-start gap-2.5">
@@ -266,16 +282,11 @@
         <div class="bg-surface rounded-2xl border border-stoneedge p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-semibold text-ink">Appointments &amp; Schedule</h2>
-            <p class="text-xs text-ink-muted">Google Calendar links &amp; .ics work immediately; OAuth sync is optional.</p>
+            <p class="text-xs text-ink-muted">Direct Google Calendar links &amp; .ics exports work without OAuth popups.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="btnPullGCal" onclick="pullGoogleCalendar()" class="hidden px-3 py-2 rounded-xl text-xs font-medium bg-forest-soft text-forest-text hover:bg-forest/15 transition">
-              Pull GCal
-            </button>
-            <button onclick="openApptModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover transition">
-              <i data-lucide="plus" class="w-4 h-4"></i> New Event
-            </button>
-          </div>
+          <button onclick="openApptModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> New Event
+          </button>
         </div>
         <div id="appointmentsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
@@ -325,21 +336,20 @@
 
     </main>
 
-    <!-- Desktop Right Assistant Panel -->
-    <aside class="hidden lg:flex flex-col w-[380px] shrink-0 bg-surface border border-stoneedge rounded-2xl overflow-hidden h-[calc(100vh-7.5rem)] sticky top-20">
-      <div class="px-4 py-3.5 border-b border-stoneedge flex items-center justify-between bg-paper/70">
+    <!-- Desktop Right Assistant Panel (Compact: Composer Only + History Button) -->
+    <aside class="hidden lg:flex flex-col w-[360px] shrink-0 bg-surface border border-stoneedge rounded-2xl overflow-hidden self-start sticky top-20">
+      <div class="px-4 py-3 border-b border-stoneedge flex items-center justify-between bg-paper/70">
         <div>
           <h2 class="text-sm font-semibold text-ink">Quick Log</h2>
-          <p class="text-[11px] text-ink-muted">Speak or type your update</p>
+          <p class="text-[11px] text-ink-muted">Speak or type • View past logs in History</p>
         </div>
-        <button onclick="openHistoryDrawer()" class="text-xs font-medium text-forest hover:underline">History</button>
+        <button onclick="openHistoryDrawer()" class="text-xs font-semibold text-forest hover:underline">History</button>
       </div>
-      <div id="desktopChatStream" class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar"></div>
-      <div id="desktopComposerSlot" class="p-3 border-t border-stoneedge bg-surface"></div>
+      <div id="desktopComposerSlot" class="p-3.5 bg-surface"></div>
     </aside>
   </div>
 
-  <!-- Shared Composer Template (moved between Desktop Aside & Mobile Bottom Sheet) -->
+  <!-- Shared Composer Template -->
   <div id="composerTemplate" class="hidden">
     <form onsubmit="submitQuickLog(event)" class="space-y-2.5">
       <div id="recordingStrip" class="hidden px-3 py-2 rounded-xl bg-ochre-soft border border-ochre/30 flex items-center justify-between">
@@ -354,7 +364,7 @@
         <button type="button" onclick="stopRecording()" class="text-xs font-semibold text-ochre underline">Stop &amp; Send</button>
       </div>
 
-      <textarea id="quickLogInput" rows="3" placeholder="What did you finish, where did you stop, any links or meetings?" class="w-full p-3 text-sm bg-paper border border-stoneedge rounded-xl resize-none focus:outline-none focus:border-forest" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); submitQuickLog(event);}"></textarea>
+      <textarea id="quickLogInput" rows="3" placeholder="Log work, add/tick to-dos, or schedule a meeting with reminder..." class="w-full p-3 text-sm bg-paper border border-stoneedge rounded-xl resize-none focus:outline-none focus:border-forest" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); submitQuickLog(event);}"></textarea>
 
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
@@ -372,14 +382,14 @@
     </form>
   </div>
 
-  <!-- Mobile Bottom Navigation Bar (Thumb-Friendly) -->
+  <!-- Mobile Bottom Navigation Bar -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-stoneedge safe-bottom">
     <div class="grid grid-cols-5 items-center h-16 px-1">
-      <button data-tab="brief" onclick="switchTab('brief')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted">
-        <i data-lucide="sun" class="w-4 h-4"></i> Brief
-      </button>
       <button data-tab="sheet" onclick="switchTab('sheet')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-forest">
         <i data-lucide="list-checks" class="w-4 h-4"></i> Log
+      </button>
+      <button data-tab="todos" onclick="switchTab('todos')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted">
+        <i data-lucide="check-square" class="w-4 h-4"></i> To-Do
       </button>
       <button onclick="openMobileQuickLog()" class="flex flex-col items-center justify-center -mt-5">
         <span class="w-12 h-12 rounded-full bg-forest text-white shadow-md flex items-center justify-center">
@@ -389,26 +399,25 @@
       <button data-tab="calendar" onclick="switchTab('calendar')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted">
         <i data-lucide="calendar" class="w-4 h-4"></i> Plans
       </button>
-      <button data-tab="followups" onclick="switchTab('followups')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted">
-        <i data-lucide="mail" class="w-4 h-4"></i> Emails
+      <button data-tab="brief" onclick="switchTab('brief')" class="mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted">
+        <i data-lucide="sun" class="w-4 h-4"></i> Brief
       </button>
     </div>
   </nav>
 
-  <!-- Mobile Quick-Log Bottom Sheet -->
+  <!-- Mobile Quick-Log Bottom Sheet (Compact: Composer Only + History Button) -->
   <div id="mobileQuickLogSheet" class="hidden lg:hidden fixed inset-0 z-50 bg-ink/40 flex items-end">
-    <div class="w-full bg-surface rounded-t-3xl border-t border-stoneedge p-4 safe-bottom max-h-[85vh] flex flex-col gap-3">
+    <div class="w-full bg-surface rounded-t-3xl border-t border-stoneedge p-4 safe-bottom flex flex-col gap-3">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-sm font-semibold text-ink">Quick Log</h3>
-          <p class="text-[11px] text-ink-muted">Voice or text • Updates sheet, plans &amp; drafts</p>
+          <p class="text-[11px] text-ink-muted">Voice or text • Updates logs, to-dos &amp; plans</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="closeMobileQuickLog(); openHistoryDrawer();" class="text-xs font-medium text-forest">History</button>
+          <button onclick="closeMobileQuickLog(); openHistoryDrawer();" class="text-xs font-semibold text-forest">History</button>
           <button onclick="closeMobileQuickLog()" class="p-1.5 rounded-lg text-ink-muted hover:bg-paper"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
-      <div id="mobileChatStream" class="flex-1 overflow-y-auto space-y-2.5 max-h-48 custom-scrollbar"></div>
       <div id="mobileComposerSlot"></div>
     </div>
   </div>
@@ -419,7 +428,7 @@
       <div class="px-4 py-4 border-b border-stoneedge flex items-center justify-between">
         <div>
           <h3 class="text-sm font-semibold text-ink">Saved AI Log History</h3>
-          <p class="text-[11px] text-ink-muted">Your past voice &amp; text updates (separate from Gemini app)</p>
+          <p class="text-[11px] text-ink-muted">Your past voice &amp; text updates</p>
         </div>
         <button onclick="closeHistoryDrawer()" class="p-1.5 rounded-lg text-ink-muted hover:bg-paper"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
@@ -427,7 +436,7 @@
     </div>
   </div>
 
-  <!-- Account Modal (Firebase Email/Password + Google Sign-In) -->
+  <!-- Account Modal -->
   <div id="accountModal" class="hidden fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4">
     <div class="bg-surface rounded-2xl border border-stoneedge max-w-sm w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -435,14 +444,20 @@
         <button onclick="closeAccountModal()" class="text-ink-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div id="signedOutView" class="space-y-3">
-        <p class="text-xs text-ink-muted">Sign in to keep your logs, links, appointments, and email drafts synced across your phone and laptop—even if you reinstall.</p>
+        <div class="flex gap-1 bg-paper p-1 rounded-xl border border-stoneedge text-xs">
+          <button type="button" id="tabAuthLogin" onclick="switchAuthMode('login')" class="flex-1 py-1.5 rounded-lg font-semibold bg-surface text-ink">Sign In</button>
+          <button type="button" id="tabAuthSignup" onclick="switchAuthMode('signup')" class="flex-1 py-1.5 rounded-lg font-medium text-ink-muted">Create Account</button>
+        </div>
+        <div id="authSignupFields" class="hidden">
+          <input id="authName" type="text" placeholder="Full name" class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
+        </div>
         <input id="authEmail" type="email" placeholder="Email address" class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
         <input id="authPassword" type="password" placeholder="Password (6+ chars)" class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="signInEmail()" class="py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover">Sign In</button>
-          <button onclick="signUpEmail()" class="py-2 rounded-xl text-xs font-semibold bg-paper border border-stoneedge text-ink hover:bg-stone-100">Create Account</button>
+        <button id="authSubmitBtn" type="button" onclick="submitAuthForm()" class="w-full py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover">Sign In</button>
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="sendResetEmail()" class="text-xs font-medium text-forest hover:underline">Forgot password?</button>
+          <span class="text-[11px] text-ink-muted">Email/Password sync</span>
         </div>
-        <button onclick="signInGoogle()" class="w-full py-2 rounded-xl text-xs font-semibold bg-white border border-stoneedge text-ink hover:bg-paper">Continue with Google</button>
       </div>
       <div id="signedInView" class="hidden space-y-3">
         <div class="p-3 rounded-xl bg-forest-soft text-xs text-forest-text">
@@ -460,7 +475,7 @@
         <h3 class="text-base font-semibold text-ink">Backup &amp; Export</h3>
         <button onclick="closeBackupModal()" class="text-ink-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-ink-muted">Save a full JSON snapshot to Google Drive or export your Daily Log to Excel/CSV.</p>
+      <p class="text-xs text-ink-muted">Save a full JSON snapshot or export your Daily Log to Excel/CSV.</p>
       <button onclick="exportBackupJSON()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover">Download Backup (.json)</button>
       <label class="block w-full py-2.5 rounded-xl text-xs font-semibold bg-paper border border-stoneedge text-ink text-center cursor-pointer hover:bg-stone-100">
         Restore Backup (.json)
@@ -473,9 +488,9 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Restored Settings Modal (Enter Gemini Key & Firebase Config in-app) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4">
-    <div class="bg-surface rounded-2xl border border-stoneedge max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div class="bg-surface rounded-2xl border border-stoneedge max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-ink">Settings</h3>
         <button onclick="closeSettingsModal()" class="text-ink-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -483,23 +498,25 @@
       <div class="space-y-3 text-xs">
         <div>
           <label class="block font-semibold text-ink mb-1">Gemini API Key</label>
-          <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
+          <input id="cfgGeminiKey" type="password" placeholder="Paste Gemini API key..." class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
         </div>
         <div>
-          <label class="block font-semibold text-ink mb-1">Gemini Model</label>
+          <label class="block font-semibold text-ink mb-1">Assistant Model</label>
           <select id="cfgGeminiModel" class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl">
             <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
           </select>
         </div>
-        <div class="pt-2 border-t border-stoneedge space-y-2">
-          <p class="font-semibold text-ink">Firebase Config (Optional Cloud Sync)</p>
-          <textarea id="cfgFirebaseJson" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full px-3 py-2 text-xs bg-paper border border-stoneedge rounded-xl font-mono"></textarea>
+        <div>
+          <label class="block font-semibold text-ink mb-1">Firebase Config (JSON or JS object)</label>
+          <textarea id="cfgFirebase" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full p-3 text-xs font-mono bg-paper border border-stoneedge rounded-xl resize-none"></textarea>
         </div>
         <div class="pt-2 border-t border-stoneedge space-y-2">
-          <label class="block font-semibold text-ink">Google OAuth Client ID (Optional Calendar Sync)</label>
-          <input id="cfgGCalClientId" type="text" placeholder="...apps.googleusercontent.com" class="w-full px-3 py-2 text-sm bg-paper border border-stoneedge rounded-xl" />
-          <button type="button" onclick="connectGoogleCalendar()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-forest-soft text-forest-text hover:bg-forest/15">Connect Google Calendar</button>
+          <p class="font-semibold text-ink">Permissions</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="requestMicPermission()" class="py-2 rounded-xl text-xs font-medium bg-paper border border-stoneedge text-ink hover:bg-stone-100">Allow Microphone</button>
+            <button type="button" onclick="requestReminderPermission()" class="py-2 rounded-xl text-xs font-medium bg-paper border border-stoneedge text-ink hover:bg-stone-100">Allow Reminders</button>
+          </div>
         </div>
       </div>
       <div class="flex items-center justify-between pt-2">
@@ -535,14 +552,15 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-ink text-white text-xs font-medium shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-2.5 rounded-full bg-ink text-white text-xs font-medium shadow-lg text-center"></div>
 
-  <!-- Firebase Modular SDK (Optional Cloud Sync) -->
+  <!-- Firebase Modular SDK + Safe Sync Guards -->
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-      createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut
+      createUserWithEmailAndPassword, sendPasswordResetEmail,
+      updateProfile, signOut
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
     import {
       getFirestore, doc, setDoc, onSnapshot
@@ -551,12 +569,28 @@
     let fbAuth = null;
     let fbDb = null;
     let unsubDoc = null;
+    let isSavingCloud = false;
+    let lastLocalSaveAt = 0;
 
-    window.initFirebaseFromConfig = function (cfgJson) {
-      if (!cfgJson) return;
+    function parseLooseFirebaseConfig(input) {
+      if (!input) return null;
+      if (typeof input === 'object') return input;
+      let text = String(input).trim();
+      if (/^(const|var|let)\s+firebaseConfig\s*=/.test(text)) {
+        text = text.replace(/^(const|var|let)\s+firebaseConfig\s*=\s*/, '').replace(/;\s*$/, '');
+      }
+      const normalized = text
+        .replace(/([{,]\s*)([A-Za-z0-9_-]+)\s*:/g, '$1"$2":')
+        .replace(/'([^']*)'/g, (_, s) => JSON.stringify(s))
+        .replace(/,\s*([}\]])/g, '$1');
+      return JSON.parse(normalized);
+    }
+
+    window.initFirebaseFromConfig = function (cfgInput) {
+      if (!cfgInput) return;
       try {
-        const cfg = JSON.parse(cfgJson);
-        if (!cfg.apiKey || !cfg.projectId) return;
+        const cfg = parseLooseFirebaseConfig(cfgInput);
+        if (!cfg || !cfg.apiKey || !cfg.projectId) return;
         const app = getApps().length ? getApps()[0] : initializeApp(cfg);
         fbAuth = getAuth(app);
         fbDb = getFirestore(app);
@@ -569,10 +603,11 @@
           if (user) {
             const ref = doc(fbDb, 'users', user.uid, 'dailylog', 'workspace');
             unsubDoc = onSnapshot(ref, (snap) => {
-              if (snap.exists() && !window.__suppressNextSnapshot) {
-                window.applyCloudWorkspace(snap.data());
-              }
-              window.__suppressNextSnapshot = false;
+              if (!snap.exists()) return;
+              const data = snap.data();
+              const remoteTs = Number(data.updatedAt || 0);
+              if (isSavingCloud || remoteTs <= lastLocalSaveAt) return;
+              window.applyCloudWorkspace(data);
             }, () => window.setSyncStatus('Sync paused', 'ochre'));
           }
         });
@@ -582,14 +617,18 @@
     };
 
     window.pushCloudWorkspace = async function (payload) {
-      if (!fbDb || !window.__currentUser) return;
+      if (!fbDb || !window.__currentUser || isSavingCloud) return;
+      isSavingCloud = true;
+      const now = Date.now();
+      lastLocalSaveAt = now;
       try {
-        window.__suppressNextSnapshot = true;
         const ref = doc(fbDb, 'users', window.__currentUser.uid, 'dailylog', 'workspace');
-        await setDoc(ref, { ...payload, updatedAt: Date.now() }, { merge: true });
+        await setDoc(ref, { ...payload, updatedAt: now }, { merge: true });
         window.setSyncStatus('Synced to cloud', 'forest');
       } catch (e) {
         window.setSyncStatus('Sync retry needed', 'ochre');
+      } finally {
+        isSavingCloud = false;
       }
     };
 
@@ -597,31 +636,43 @@
       if (!fbAuth) return window.showToast('Add Firebase config in Settings first.');
       const email = document.getElementById('authEmail').value.trim();
       const pass = document.getElementById('authPassword').value;
+      if (!email || !pass) return window.showToast('Enter email and password.');
       try {
         await signInWithEmailAndPassword(fbAuth, email, pass);
         window.closeAccountModal();
         window.showToast('Signed in.');
-      } catch (e) { window.showToast(e.message || 'Sign in failed.'); }
+      } catch (e) {
+        window.showToast(e.message || 'Sign in failed.');
+      }
     };
 
     window.signUpEmail = async function () {
       if (!fbAuth) return window.showToast('Add Firebase config in Settings first.');
+      const name = document.getElementById('authName').value.trim();
       const email = document.getElementById('authEmail').value.trim();
       const pass = document.getElementById('authPassword').value;
+      if (!name || !email || !pass) return window.showToast('Enter full name, email, and password.');
       try {
-        await createUserWithEmailAndPassword(fbAuth, email, pass);
+        const cred = await createUserWithEmailAndPassword(fbAuth, email, pass);
+        await updateProfile(cred.user, { displayName: name });
+        window.onAuthChangedUI(cred.user);
         window.closeAccountModal();
-        window.showToast('Account created.');
-      } catch (e) { window.showToast(e.message || 'Sign up failed.'); }
+        window.showToast(`Welcome, ${name}.`);
+      } catch (e) {
+        window.showToast(e.message || 'Account creation failed.');
+      }
     };
 
-    window.signInGoogle = async function () {
+    window.sendResetEmail = async function () {
       if (!fbAuth) return window.showToast('Add Firebase config in Settings first.');
+      const email = document.getElementById('authEmail').value.trim();
+      if (!email) return window.showToast('Enter your email address first.');
       try {
-        await signInWithPopup(fbAuth, new GoogleAuthProvider());
-        window.closeAccountModal();
-        window.showToast('Signed in with Google.');
-      } catch (e) { window.showToast(e.message || 'Google sign in failed.'); }
+        await sendPasswordResetEmail(fbAuth, email);
+        window.showToast(`Reset email requested for ${email}. Check inbox & spam.`);
+      } catch (e) {
+        window.showToast(e.message || 'Could not send reset email.');
+      }
     };
 
     window.signOutAccount = async function () {
@@ -633,14 +684,14 @@
   </script>
 
   <script>
-    const TODAY = '2026-12-31';
+    const TODAY = new Date().toISOString().slice(0, 10);
     const STORAGE_KEY = 'dailylog_calm_v1';
 
     const SAMPLE_DATA = {
       entries: [
         {
           id: 'e-1',
-          date: '2026-12-31',
+          date: TODAY,
           time_in: '08:30',
           time_out: '16:00',
           tasks_performed: 'Reviewed Q4 audit working papers and reconciled main operating bank account.',
@@ -650,26 +701,16 @@
           category: 'Q4 Audit',
           links: 'https://drive.google.com',
           notes: 'Waiting on updated depreciation schedule.'
-        },
-        {
-          id: 'e-2',
-          date: '2026-12-30',
-          time_in: '09:00',
-          time_out: '17:00',
-          tasks_performed: 'Completed client onboarding deck and verified Q4 invoice batch.',
-          where_stopped: 'Queued for sign-off.',
-          next_steps: 'Archive completed files.',
-          status: 'Completed',
-          category: 'Client Ops',
-          links: '',
-          notes: 'No discrepancies.'
         }
+      ],
+      todos: [
+        { id: 't-1', title: 'Draft agenda for Q4 review', done: false, dueDate: TODAY }
       ],
       appointments: [
         {
           id: 'a-1',
           title: 'Q4 Tax Review with Patrick',
-          date: '2026-12-31',
+          date: TODAY,
           start_time: '16:30',
           end_time: '17:30',
           location: 'Google Meet',
@@ -683,13 +724,13 @@
           subject: 'Updated Depreciation Schedule',
           body: 'Hi Patrick,\n\nCould you share the updated depreciation schedule so I can finalize the Q4 tax computation?\n\nThanks,',
           status: 'Draft',
-          dueDate: '2026-12-30'
+          dueDate: TODAY
         }
       ],
       aiHistory: [
         {
           id: 'h-1',
-          timestamp: '2026-12-31 08:35',
+          timestamp: `${TODAY} 08:35`,
           prompt: 'Started Q4 audit working papers, Drive link attached, waiting on Patrick for tax review at 4:30 PM.',
           outcome: 'Logged 1 entry, 1 appointment, 1 draft'
         }
@@ -697,17 +738,15 @@
       settings: {
         geminiKey: '',
         model: 'gemini-2.5-flash',
-        firebaseJson: '',
-        gcalClientId: ''
+        firebaseConfig: ''
       }
     };
 
     let state = JSON.parse(JSON.stringify(SAMPLE_DATA));
     let sheetLayout = 'cards';
     let lastHighlightedId = null;
-    let gcalToken = null;
+    let authMode = 'login';
 
-    // Voice state
     let recognition = null, isDictating = false;
     let mediaRecorder = null, audioChunks = [], isRecordingClip = false, recTimer = null, recSec = 0;
 
@@ -715,9 +754,15 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) state = { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...JSON.parse(raw) };
-      } catch (e) {}
-      if (state.settings?.firebaseJson && window.initFirebaseFromConfig) {
-        window.initFirebaseFromConfig(state.settings.firebaseJson);
+      } catch (_) {}
+      if (!Array.isArray(state.todos)) state.todos = [];
+      state.settings = {
+        geminiKey: state.settings?.geminiKey || '',
+        model: state.settings?.model || 'gemini-2.5-flash',
+        firebaseConfig: state.settings?.firebaseConfig || ''
+      };
+      if (state.settings.firebaseConfig && window.initFirebaseFromConfig) {
+        window.initFirebaseFromConfig(state.settings.firebaseConfig);
       }
     }
 
@@ -726,6 +771,7 @@
       if (pushCloud && window.pushCloudWorkspace) {
         window.pushCloudWorkspace({
           entries: state.entries,
+          todos: state.todos,
           appointments: state.appointments,
           followUps: state.followUps,
           aiHistory: state.aiHistory
@@ -737,6 +783,7 @@
 
     window.applyCloudWorkspace = function (cloudData) {
       if (cloudData.entries) state.entries = cloudData.entries;
+      if (cloudData.todos) state.todos = cloudData.todos;
       if (cloudData.appointments) state.appointments = cloudData.appointments;
       if (cloudData.followUps) state.followUps = cloudData.followUps;
       if (cloudData.aiHistory) state.aiHistory = cloudData.aiHistory;
@@ -756,8 +803,8 @@
       const signedOut = document.getElementById('signedOutView');
       const signedIn = document.getElementById('signedInView');
       if (user) {
-        label.textContent = user.email ? user.email.split('@')[0] : 'Synced';
-        document.getElementById('signedInEmail').textContent = user.email || user.uid;
+        label.textContent = user.displayName || (user.email ? user.email.split('@')[0] : 'Synced');
+        document.getElementById('signedInEmail').textContent = user.displayName ? `${user.displayName} (${user.email})` : (user.email || user.uid);
         signedOut.classList.add('hidden');
         signedIn.classList.remove('hidden');
         setSyncStatus('Synced to cloud', 'forest');
@@ -765,8 +812,20 @@
         label.textContent = 'Sign in';
         signedOut.classList.remove('hidden');
         signedIn.classList.add('hidden');
-        setSyncStatus('Local device • Sign in to sync', 'ochre');
+        setSyncStatus(state.settings.firebaseConfig ? 'Local device • Sign in to sync' : 'Local device • Add Firebase in Settings', 'ochre');
       }
+    };
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('authSignupFields').classList.toggle('hidden', !isSignup);
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'Create Account' : 'Sign In';
+      document.getElementById('tabAuthLogin').className = !isSignup ? 'flex-1 py-1.5 rounded-lg font-semibold bg-surface text-ink' : 'flex-1 py-1.5 rounded-lg font-medium text-ink-muted';
+      document.getElementById('tabAuthSignup').className = isSignup ? 'flex-1 py-1.5 rounded-lg font-semibold bg-surface text-ink' : 'flex-1 py-1.5 rounded-lg font-medium text-ink-muted';
+    }
+    window.submitAuthForm = function () {
+      return authMode === 'signup' ? window.signUpEmail() : window.signInEmail();
     };
 
     function calcHours(tIn, tOut) {
@@ -791,6 +850,16 @@
       return '';
     }
 
+    function safeNotifId(seed) {
+      let hash = 0;
+      const str = String(seed || Date.now());
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash) % 2000000000 || 1;
+    }
+
     function statusChip(st) {
       const map = {
         'Completed': 'bg-forest-soft text-forest-text border-forest/20',
@@ -806,7 +875,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
     };
 
     function mountComposer() {
@@ -819,7 +888,7 @@
     }
 
     function switchTab(tab) {
-      ['brief', 'sheet', 'calendar', 'followups', 'summary'].forEach(t => {
+      ['brief', 'sheet', 'todos', 'calendar', 'followups', 'summary'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -835,6 +904,7 @@
           : 'mob-tab flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-ink-muted';
       });
       if (tab === 'brief') renderBrief();
+      if (tab === 'todos') renderTodos();
       if (tab === 'calendar') renderCalendar();
       if (tab === 'followups') renderFollowUps();
       if (tab === 'summary') renderSummary();
@@ -844,11 +914,12 @@
     function updateMetrics() {
       const days = new Set(state.entries.map(e => e.date).filter(Boolean)).size;
       const hrs = state.entries.reduce((s, e) => s + calcHours(e.time_in, e.time_out), 0);
-      const open = state.entries.filter(e => e.status !== 'Completed').length;
+      const openEntries = state.entries.filter(e => e.status !== 'Completed').length;
+      const openTodos = state.todos.filter(t => !t.done).length;
       const drafts = state.followUps.filter(f => f.status === 'Draft').length;
       document.getElementById('kpiDays').textContent = days;
       document.getElementById('kpiHours').textContent = `${hrs.toFixed(1)}h`;
-      document.getElementById('kpiOpen').textContent = open;
+      document.getElementById('kpiOpen').textContent = openEntries + openTodos;
       document.getElementById('kpiAppts').textContent = state.appointments.length;
       document.getElementById('kpiDrafts').textContent = drafts;
       document.getElementById('desktopHistoryCount').textContent = state.aiHistory.length;
@@ -860,6 +931,50 @@
       const projs = [...new Set(state.entries.map(e => e.category).filter(Boolean))].sort();
       sel.innerHTML = `<option value="All">All Projects</option>` + projs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
       if (projs.includes(cur)) sel.value = cur;
+    }
+
+    // TO-DO LIST
+    function addManualTodo(e) {
+      e.preventDefault();
+      const title = document.getElementById('todoTitleInput').value.trim();
+      const dueDate = document.getElementById('todoDueInput').value || TODAY;
+      if (!title) return;
+      state.todos.unshift({ id: 't-' + Date.now(), title, done: false, dueDate });
+      document.getElementById('todoTitleInput').value = '';
+      saveWorkspace();
+      renderTodos();
+    }
+    function toggleTodo(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveWorkspace();
+      renderTodos();
+    }
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(x => x.id !== id);
+      saveWorkspace();
+      renderTodos();
+    }
+    function renderTodos() {
+      const el = document.getElementById('todosList');
+      if (!state.todos.length) {
+        el.innerHTML = '<div class="bg-surface rounded-2xl border border-stoneedge p-4 text-xs text-ink-muted">No tasks yet. Add one above or ask Quick Log AI.</div>';
+        return;
+      }
+      el.innerHTML = state.todos.map(t => `
+        <div class="bg-surface rounded-2xl border border-stoneedge px-4 py-3 flex items-center justify-between gap-3">
+          <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 accent-forest rounded" />
+            <div class="min-w-0">
+              <p class="text-sm ${t.done ? 'line-through text-ink-subtle' : 'text-ink font-medium'} truncate">${esc(t.title)}</p>
+              <p class="text-[11px] text-ink-muted">${esc(t.dueDate || '')}</p>
+            </div>
+          </label>
+          <button onclick="deleteTodo('${t.id}')" class="p-1.5 text-ink-subtle hover:text-rose-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      `).join('');
+      lucide.createIcons();
     }
 
     // SHEET & MOBILE CARDS
@@ -940,8 +1055,8 @@
           return `
           <tr class="${e.id === lastHighlightedId ? 'row-highlight' : ''}">
             <td class="p-1 border-r border-stoneedge"><input type="date" value="${esc(e.date)}" onchange="updateEntry('${e.id}','date',this.value)" class="sheet-field w-full px-1.5 py-1 bg-transparent" /></td>
-            <td class="p-1 border-r border-stoneedge"><input type="time" value="${esc(e.time_in)}" onchange="updateEntry('${e.id}','time_in',this.value)" class="sheet-field w-full px-1 py-1 bg-transparent" /></td>
-            <td class="p-1 border-r border-stoneedge"><input type="time" value="${esc(e.time_out)}" onchange="updateEntry('${e.id}','time_out',this.value)" class="sheet-field w-full px-1 py-1 bg-transparent" /></td>
+            <td class="p-1 border-r border-stoneedge"><input type="time" value="${esc(e.time_in)}" onchange="updateEntry('${e.id}','time_in',this.value)" class="sheet-field w-full px-1.5 py-1 bg-transparent" /></td>
+            <td class="p-1 border-r border-stoneedge"><input type="time" value="${esc(e.time_out)}" onchange="updateEntry('${e.id}','time_out',this.value)" class="sheet-field w-full px-1.5 py-1 bg-transparent" /></td>
             <td class="px-2 py-2 border-r border-stoneedge text-center font-medium">${hrs.toFixed(1)}h</td>
             <td class="p-1 border-r border-stoneedge"><textarea rows="2" onchange="updateEntry('${e.id}','tasks_performed',this.value)" class="sheet-field w-full px-1.5 py-1 bg-transparent resize-none">${esc(e.tasks_performed)}</textarea></td>
             <td class="p-1 border-r border-stoneedge"><textarea rows="2" onchange="updateEntry('${e.id}','where_stopped',this.value)" class="sheet-field w-full px-1.5 py-1 bg-transparent resize-none">${esc(e.where_stopped)}</textarea></td>
@@ -985,6 +1100,7 @@
 
     // BRIEF
     function renderBrief() {
+      document.getElementById('briefDateLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
       const open = state.entries.filter(e => e.status === 'In Progress' || e.status === 'Blocked');
       document.getElementById('briefRolloverBadge').textContent = `${open.length}`;
       document.getElementById('briefRolloverList').innerHTML = open.length ? open.map(e => `
@@ -1002,7 +1118,7 @@
       document.getElementById('briefApptsList').innerHTML = appts.length ? appts.map(a => `
         <div class="p-2.5 rounded-xl bg-paper border border-stoneedge flex items-center justify-between">
           <div><p class="text-xs font-semibold text-ink">${esc(a.title)}</p><p class="text-[11px] text-ink-muted">${esc(a.start_time)}–${esc(a.end_time)}</p></div>
-          <a href="${gcalUrl(a)}" target="_blank" class="text-xs font-medium text-forest">Open</a>
+          <a href="${gcalUrl(a)}" target="_blank" rel="noopener" class="text-xs font-medium text-forest">Open</a>
         </div>
       `).join('') : '<p class="text-xs text-ink-muted">No meetings today.</p>';
 
@@ -1027,11 +1143,53 @@
       showToast('Rolled over to today.');
     }
 
-    // CALENDAR
+    // CALENDAR & LOCAL REMINDERS
     function overlaps(a, b) { return a.date === b.date && a.start_time < b.end_time && b.start_time < a.end_time; }
     function ts(d, t) { return `${(d || TODAY).replace(/-/g, '')}T${(t || '09:00').replace(/:/g, '')}00`; }
     function gcalUrl(a) {
       return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: a.title, dates: `${ts(a.date, a.start_time)}/${ts(a.date, a.end_time)}`, details: a.description || '', location: a.location || '' })}`;
+    }
+
+    async function requestMicPermission() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
+        showToast('Microphone permission granted.');
+      } catch (e) {
+        showToast(`Mic permission: ${e.message || 'denied'}`);
+      }
+    }
+
+    async function requestReminderPermission() {
+      const LN = window.Capacitor?.Plugins?.LocalNotifications;
+      if (LN) {
+        await LN.createChannel?.({ id: 'dailylog-reminders', name: 'DailyLog Reminders', importance: 4 });
+        const res = await LN.requestPermissions();
+        showToast(res.display === 'granted' ? 'Reminder permission granted.' : 'Reminder permission denied.');
+        return;
+      }
+      if ('Notification' in window) {
+        const res = await Notification.requestPermission();
+        showToast(res === 'granted' ? 'Browser reminders enabled.' : 'Reminder permission denied.');
+      }
+    }
+
+    async function scheduleLocalReminder(seed, title, dateStr, timeStr, body) {
+      const LN = window.Capacitor?.Plugins?.LocalNotifications;
+      if (!LN || !dateStr) return;
+      try {
+        const when = new Date(`${dateStr}T${timeStr || '09:00'}:00`);
+        if (isNaN(when.getTime()) || when.getTime() <= Date.now()) return;
+        await LN.schedule({
+          notifications: [{
+            id: safeNotifId(seed),
+            title: title || 'DailyLog Reminder',
+            body: body || 'Scheduled reminder',
+            channelId: 'dailylog-reminders',
+            schedule: { at: when }
+          }]
+        });
+      } catch (_) {}
     }
 
     function renderCalendar() {
@@ -1060,7 +1218,7 @@
           <h3 class="text-sm font-semibold text-ink">${esc(a.title)}</h3>
           ${a.location ? `<p class="text-xs text-ink-muted">${esc(a.location)}</p>` : ''}
           <div class="flex gap-2 pt-1">
-            <a href="${gcalUrl(a)}" target="_blank" class="flex-1 text-center py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover">Google Calendar</a>
+            <a href="${gcalUrl(a)}" target="_blank" rel="noopener" class="flex-1 text-center py-2 rounded-xl text-xs font-semibold bg-forest text-white hover:bg-forest-hover">Google Calendar</a>
             <button onclick="downloadICS('${a.id}')" class="px-3 py-2 rounded-xl text-xs font-medium bg-paper border border-stoneedge">.ics</button>
           </div>
         </div>
@@ -1080,9 +1238,9 @@
     function deleteAppt(id) { state.appointments = state.appointments.filter(a => a.id !== id); saveWorkspace(); renderCalendar(); }
     function openApptModal() { document.getElementById('apptDate').value = TODAY; document.getElementById('apptModal').classList.remove('hidden'); }
     function closeApptModal() { document.getElementById('apptModal').classList.add('hidden'); }
-    function saveAppointment(e) {
+    async function saveAppointment(e) {
       e.preventDefault();
-      state.appointments.push({
+      const appt = {
         id: 'a-' + Date.now(),
         title: document.getElementById('apptTitle').value.trim(),
         date: document.getElementById('apptDate').value,
@@ -1090,7 +1248,9 @@
         end_time: document.getElementById('apptEnd').value,
         location: document.getElementById('apptLocation').value.trim(),
         description: document.getElementById('apptDesc').value.trim()
-      });
+      };
+      state.appointments.push(appt);
+      await scheduleLocalReminder(appt.id, appt.title, appt.date, appt.start_time, appt.description);
       saveWorkspace();
       renderCalendar();
       closeApptModal();
@@ -1134,7 +1294,7 @@
       const prompt = input.value.trim();
       if (!prompt) return;
       try {
-        const res = await callGeminiJSON(`Draft a concise follow-up email: ${prompt}`, 'You draft calm executive emails.', {
+        const res = await callGeminiJSON([{ text: `Draft a concise follow-up email: ${prompt}` }], 'You draft calm executive emails.', {
           type: 'OBJECT', properties: { to: { type: 'STRING' }, subject: { type: 'STRING' }, body: { type: 'STRING' } }
         });
         state.followUps.unshift({ id: 'f-' + Date.now(), to: res.to || '', subject: res.subject || 'Follow-Up', body: res.body || '', status: 'Draft', dueDate: TODAY });
@@ -1142,7 +1302,7 @@
         saveWorkspace();
         renderFollowUps();
         showToast('Draft ready.');
-      } catch (err) { showToast('Check Gemini API key in Settings.'); }
+      } catch (err) { showToast(`Gemini error: ${err.message}`); }
     }
 
     // SUMMARY
@@ -1151,13 +1311,19 @@
         const el = document.getElementById(`range${m[0].toUpperCase()+m.slice(1)}`);
         el.className = m === mode ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-ink shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-medium text-ink-muted';
       });
-      if (mode === 'week') { document.getElementById('sumStart').value = '2026-12-25'; document.getElementById('sumEnd').value = TODAY; }
-      if (mode === 'month') { document.getElementById('sumStart').value = '2026-12-01'; document.getElementById('sumEnd').value = TODAY; }
+      const end = new Date();
+      const start = new Date();
+      if (mode === 'week') start.setDate(end.getDate() - 7);
+      if (mode === 'month') start.setDate(end.getDate() - 30);
+      if (mode !== 'custom') {
+        document.getElementById('sumStart').value = start.toISOString().slice(0, 10);
+        document.getElementById('sumEnd').value = end.toISOString().slice(0, 10);
+      }
       renderSummary();
     }
     function renderSummary() {
       const s = document.getElementById('sumStart').value || '2026-01-01';
-      const e = document.getElementById('sumEnd').value || '2027-12-31';
+      const e = document.getElementById('sumEnd').value || '2028-12-31';
       const rows = state.entries.filter(x => x.date >= s && x.date <= e);
       const map = {};
       rows.forEach(r => { const k = r.category || 'General'; map[k] = (map[k] || 0) + calcHours(r.time_in, r.time_out); });
@@ -1177,7 +1343,7 @@
       out.value = 'Summarizing...';
       try {
         out.value = await callGeminiText(`Summarize these daily logs concisely for an executive report:\n${JSON.stringify(rows)}`, 'You are a calm executive assistant.');
-      } catch (err) { out.value = 'Could not generate summary. Check Gemini API key in Settings.'; }
+      } catch (err) { out.value = `Could not generate summary (${err.message}).`; }
     }
     function copySummary() {
       const v = document.getElementById('summaryOutput').value;
@@ -1186,8 +1352,8 @@
       showToast('Summary copied.');
     }
 
-    // VOICE & AI LOGGING
-    function openMobileQuickLog() { mountComposer(); document.getElementById('mobileQuickLogSheet').classList.remove('hidden'); renderChatStreams(); lucide.createIcons(); }
+    // VOICE & CROSS-TAB AI DISPATCHER
+    function openMobileQuickLog() { mountComposer(); document.getElementById('mobileQuickLogSheet').classList.remove('hidden'); lucide.createIcons(); }
     function closeMobileQuickLog() { document.getElementById('mobileQuickLogSheet').classList.add('hidden'); mountComposer(); }
     function openHistoryDrawer() {
       document.getElementById('historyDrawerList').innerHTML = state.aiHistory.map(h => `
@@ -1199,17 +1365,6 @@
       document.getElementById('historyDrawer').classList.remove('hidden');
     }
     function closeHistoryDrawer() { document.getElementById('historyDrawer').classList.add('hidden'); }
-
-    function renderChatStreams() {
-      const html = state.aiHistory.slice(0, 8).reverse().map(h => `
-        <div class="p-2.5 rounded-2xl bg-paper border border-stoneedge text-xs space-y-1">
-          <p class="text-ink">${esc(h.prompt)}</p>
-          <p class="text-[10px] text-forest font-medium">${esc(h.outcome)}</p>
-        </div>
-      `).join('');
-      document.getElementById('desktopChatStream').innerHTML = html;
-      document.getElementById('mobileChatStream').innerHTML = html;
-    }
 
     function toggleDictation() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1242,7 +1397,7 @@
           const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
           isRecordingClip = false; stopRecUI();
           const b64 = await new Promise(res => { const r = new FileReader(); r.onloadend = () => res(r.result.split(',')[1]); r.readAsDataURL(blob); });
-          await runParser('Transcribe and extract daily log entry, cloud links if mentioned, appointments, and email draft.', { mimeType: blob.type || 'audio/webm', data: b64 }, '[Voice clip]');
+          await runParser('Transcribe and extract daily log entry, to-dos to add or complete, appointments, and email draft.', { mimeType: blob.type || 'audio/webm', data: b64 }, '[Voice clip]');
         };
         mediaRecorder.start();
         isRecordingClip = true;
@@ -1276,17 +1431,20 @@
       const btn = document.getElementById('btnSendQuickLog');
       btn.disabled = true;
       try {
+        const todoContext = state.todos.map(t => `${t.id}: [${t.done ? 'x' : ' '}] ${t.title}`).join('\n') || '(none)';
         const schema = {
           type: 'OBJECT',
           properties: {
             logEntry: { type: 'OBJECT', properties: { date:{type:'STRING'}, time_in:{type:'STRING'}, time_out:{type:'STRING'}, tasks_performed:{type:'STRING'}, where_stopped:{type:'STRING'}, next_steps:{type:'STRING'}, status:{type:'STRING'}, category:{type:'STRING'}, links:{type:'STRING'}, notes:{type:'STRING'} } },
+            todosAdd: { type: 'ARRAY', items: { type: 'STRING' } },
+            todosCompleteIds: { type: 'ARRAY', items: { type: 'STRING' } },
             appointments: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title:{type:'STRING'}, date:{type:'STRING'}, start_time:{type:'STRING'}, end_time:{type:'STRING'}, location:{type:'STRING'}, description:{type:'STRING'} } } },
             followUpEmail: { type: 'OBJECT', nullable: true, properties: { to:{type:'STRING'}, subject:{type:'STRING'}, body:{type:'STRING'} } }
           }
         };
-        const parts = [{ text: promptText }];
+        const parts = [{ text: `${promptText}\n\nCurrent To-Dos:\n${todoContext}` }];
         if (inlineAudio) parts.push({ inlineData: inlineAudio });
-        const parsed = await callGeminiJSON(parts, `Today is ${TODAY}. Extract structured daily report entry (include cloud drive links in links, never binary files), appointments, and follow-up email draft. Ignore expenses/receipts.`, schema);
+        const parsed = await callGeminiJSON(parts, `Today is ${TODAY}. Extract structured daily report entry, new to-dos (todosAdd), matching existing to-do IDs to mark done (todosCompleteIds), appointments, and follow-up email draft.`, schema);
 
         const partsSummary = [];
         if (parsed.logEntry && (parsed.logEntry.tasks_performed || parsed.logEntry.time_in)) {
@@ -1301,11 +1459,30 @@
           lastHighlightedId = id;
           partsSummary.push('1 log entry');
         }
+        if (Array.isArray(parsed.todosAdd) && parsed.todosAdd.length) {
+          parsed.todosAdd.forEach((title, i) => {
+            if (title && title.trim()) state.todos.unshift({ id: `t-${Date.now()}-${i}`, title: title.trim(), done: false, dueDate: TODAY });
+          });
+          partsSummary.push(`${parsed.todosAdd.length} to-do(s)`);
+        }
+        if (Array.isArray(parsed.todosCompleteIds) && parsed.todosCompleteIds.length) {
+          let ticked = 0;
+          parsed.todosCompleteIds.forEach(id => {
+            const t = state.todos.find(x => x.id === id);
+            if (t && !t.done) { t.done = true; ticked++; }
+          });
+          if (ticked) partsSummary.push(`${ticked} ticked`);
+        }
         if (Array.isArray(parsed.appointments) && parsed.appointments.length) {
-          parsed.appointments.forEach((a, i) => state.appointments.push({
-            id: `a-${Date.now()}-${i}`, title: a.title || 'Meeting', date: a.date || '2027-01-01',
-            start_time: a.start_time || '10:00', end_time: a.end_time || '11:00', location: a.location || '', description: a.description || ''
-          }));
+          for (let i = 0; i < parsed.appointments.length; i++) {
+            const a = parsed.appointments[i];
+            const appt = {
+              id: `a-${Date.now()}-${i}`, title: a.title || 'Meeting', date: a.date || TODAY,
+              start_time: a.start_time || '10:00', end_time: a.end_time || '11:00', location: a.location || '', description: a.description || ''
+            };
+            state.appointments.push(appt);
+            await scheduleLocalReminder(appt.id, appt.title, appt.date, appt.start_time, appt.description);
+          }
           partsSummary.push(`${parsed.appointments.length} plan(s)`);
         }
         if (parsed.followUpEmail && (parsed.followUpEmail.subject || parsed.followUpEmail.body)) {
@@ -1318,7 +1495,7 @@
         renderAll();
         showToast(partsSummary.length ? `Updated: ${partsSummary.join(', ')}` : 'Logged to history.');
       } catch (err) {
-        showToast('Check your Gemini API key in Settings.');
+        showToast(`Gemini error: ${err.message}`);
       } finally {
         btn.disabled = false;
       }
@@ -1329,29 +1506,35 @@
       const body = document.getElementById('gamePlanBody');
       card.classList.remove('hidden'); body.textContent = 'Planning...';
       try {
-        body.textContent = await callGeminiText(`Prioritize today (${TODAY}) concisely:\nOpen tasks: ${JSON.stringify(state.entries.filter(e=>e.status!=='Completed'))}\nMeetings: ${JSON.stringify(state.appointments.filter(a=>a.date===TODAY))}`, 'Calm executive assistant.');
-      } catch (e) { body.textContent = 'Add Gemini API key in Settings to generate a plan.'; }
+        body.textContent = await callGeminiText(`Prioritize today (${TODAY}) concisely:\nOpen entries: ${JSON.stringify(state.entries.filter(e=>e.status!=='Completed'))}\nOpen to-dos: ${JSON.stringify(state.todos.filter(t=>!t.done))}\nMeetings: ${JSON.stringify(state.appointments.filter(a=>a.date===TODAY))}`, 'Calm executive assistant.');
+      } catch (e) { body.textContent = `Could not generate plan (${e.message}).`; }
+    }
+
+    function getGeminiKey() {
+      const k = (state.settings?.geminiKey || '').trim();
+      if (!k) throw new Error('Add Gemini API key in Settings');
+      return k;
     }
 
     async function callGeminiJSON(parts, sys, schema) {
-      const key = state.settings?.geminiKey || '';
+      const key = getGeminiKey();
       const model = state.settings?.model || 'gemini-2.5-flash';
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts }], systemInstruction: { parts: [{ text: sys }] }, generationConfig: { responseMimeType: 'application/json', responseSchema: schema } })
       });
-      if (!res.ok) throw new Error(res.status);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
     }
     async function callGeminiText(prompt, sys) {
-      const key = state.settings?.geminiKey || '';
+      const key = getGeminiKey();
       const model = state.settings?.model || 'gemini-2.5-flash';
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: sys }] } })
       });
-      if (!res.ok) throw new Error(res.status);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
@@ -1372,7 +1555,7 @@
         try {
           state = { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...JSON.parse(r.result) };
           saveWorkspace(); renderAll(); closeBackupModal(); showToast('Backup restored.');
-        } catch (e) { showToast('Invalid backup file.'); }
+        } catch (_) { showToast('Invalid backup file.'); }
       };
       r.readAsText(file);
     }
@@ -1392,15 +1575,14 @@
       const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); link.download = `DailyLog_${TODAY}.csv`; link.click();
     }
 
-    function openAccountModal() { document.getElementById('accountModal').classList.remove('hidden'); }
+    function openAccountModal() { switchAuthMode('login'); document.getElementById('accountModal').classList.remove('hidden'); }
     function closeAccountModal() { document.getElementById('accountModal').classList.add('hidden'); }
     function openBackupModal() { document.getElementById('backupModal').classList.remove('hidden'); }
     function closeBackupModal() { document.getElementById('backupModal').classList.add('hidden'); }
     function openSettingsModal() {
       document.getElementById('cfgGeminiKey').value = state.settings.geminiKey || '';
       document.getElementById('cfgGeminiModel').value = state.settings.model || 'gemini-2.5-flash';
-      document.getElementById('cfgFirebaseJson').value = state.settings.firebaseJson || '';
-      document.getElementById('cfgGCalClientId').value = state.settings.gcalClientId || '';
+      document.getElementById('cfgFirebase').value = state.settings.firebaseConfig || '';
       document.getElementById('settingsModal').classList.remove('hidden');
     }
     function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
@@ -1408,11 +1590,12 @@
       state.settings = {
         geminiKey: document.getElementById('cfgGeminiKey').value.trim(),
         model: document.getElementById('cfgGeminiModel').value,
-        firebaseJson: document.getElementById('cfgFirebaseJson').value.trim(),
-        gcalClientId: document.getElementById('cfgGCalClientId').value.trim()
+        firebaseConfig: document.getElementById('cfgFirebase').value.trim()
       };
       saveWorkspace(false);
-      if (state.settings.firebaseJson && window.initFirebaseFromConfig) window.initFirebaseFromConfig(state.settings.firebaseJson);
+      if (state.settings.firebaseConfig && window.initFirebaseFromConfig) {
+        window.initFirebaseFromConfig(state.settings.firebaseConfig);
+      }
       closeSettingsModal();
       showToast('Settings saved.');
     }
@@ -1423,37 +1606,15 @@
       saveWorkspace(); renderAll(); closeSettingsModal(); showToast('Sample data restored.');
     }
 
-    function connectGoogleCalendar() {
-      const cid = document.getElementById('cfgGCalClientId').value.trim() || state.settings.gcalClientId;
-      if (!cid || !window.google?.accounts?.oauth2) return showToast('Enter a Google OAuth Client ID first.');
-      google.accounts.oauth2.initTokenClient({
-        client_id: cid, scope: 'https://www.googleapis.com/auth/calendar.events',
-        callback: (r) => { if (!r.error) { gcalToken = r.access_token; document.getElementById('btnPullGCal').classList.remove('hidden'); showToast('Google Calendar connected.'); } }
-      }).requestAccessToken();
-    }
-    async function pullGoogleCalendar() {
-      if (!gcalToken) return;
-      const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=10&singleEvents=true&orderBy=startTime', { headers: { Authorization: `Bearer ${gcalToken}` } });
-      const data = await res.json();
-      (data.items || []).forEach(ev => {
-        if (!ev.start?.dateTime || !ev.end?.dateTime) return;
-        const id = 'gcal-' + ev.id;
-        if (!state.appointments.some(a => a.id === id)) {
-          state.appointments.push({ id, title: ev.summary || 'Event', date: ev.start.dateTime.slice(0,10), start_time: ev.start.dateTime.slice(11,16), end_time: ev.end.dateTime.slice(11,16), location: ev.location || '', description: ev.description || '' });
-        }
-      });
-      saveWorkspace(); renderCalendar(); showToast('Calendar synced.');
-    }
-
     function renderAll() {
       updateMetrics();
       refreshProjectFilter();
       renderSheet();
+      renderTodos();
       renderBrief();
       renderCalendar();
       renderFollowUps();
       renderSummary();
-      renderChatStreams();
       lucide.createIcons();
     }
 
